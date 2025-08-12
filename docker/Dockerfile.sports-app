@@ -1,0 +1,27 @@
+# ---------- Build stage ----------
+FROM maven:3.9.8-eclipse-temurin-21 AS build
+
+# Ορισμός του τρέχοντος καταλόγου εργασίας
+WORKDIR /app
+
+# Αντιγραφή του pom.xml για cache των εξαρτήσεων
+COPY pom.xml .
+RUN mvn -q -DskipTests dependency:go-offline
+
+# Αντιγραφή του κώδικα της εφαρμογής
+COPY src/ ./src/
+
+# Δημιουργία του JAR αρχείου της εφαρμογής
+RUN mvn -q -DskipTests package
+
+# ---------- Runtime stage ----------
+FROM eclipse-temurin:21-jre
+
+# Ορισμός του τρέχοντος καταλόγου εργασίας
+WORKDIR /app
+
+# Αντιγραφή του JAR αρχείου από το build stage
+COPY --from=build /app/target/*.jar app.jar
+
+# Ορισμός του entrypoint για το άνοιγμα της εφαρμογής
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
